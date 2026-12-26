@@ -95,6 +95,152 @@ Expected effect sizes are unknown. Five seeds per arm is likely underpowered for
 - **What would not transfer**: a positive toy result shows a mechanism can work, not that large language models lack it or would gain from it.
 - **Safety**: H10 and H11 give agents goals of their own, including keeping a budget alive. Keep them in closed toy environments.
 
+## Integration with a large language model
+
+Everything here is a design proposal and untested. Toy models are not plugged in directly, since their internal representations do not match a larger model's. What carries over is the *mechanism*, retrained with a connector on a small open-weights LLM.
+
+**Rules for every integration**: integrate only mechanisms that passed the 20-seed confirmation; beat the stated simpler baseline; apply the Statistical policy above; check that earlier capacities did not get worse.
+
+### Overview
+
+```mermaid
+flowchart TB
+  IN[Input] --> LOW[Lower layers] --> MID[Middle layers] --> UP[Upper layers] --> DR["Draft module (H3)"] --> OUT[Output]
+  TIME["Time core (H4)"] --> WS["Workspace (H13)"]
+  MEM["Memory (H6, H15)"] --> WS
+  WS --> MID
+  MOD["Modulator (H12)"] -. controls gain and temperature .-> MID
+  UP --> PR["Probes (H1, H5, H14)"]
+  OUT --> LOOP["Agent loop (H9, H10, H11)"] --> IN
+  TR["Training methods (H2, H7, H8, H16)"] -. change weights .-> MID
+```
+
+### I1. Probes: self-knowledge (H1, H5, H14)
+
+```mermaid
+flowchart TB
+  LLM["LLM, frozen"] --> H[Hidden states]
+  H --> C["Correctness probe (H1)"]
+  H --> S["Next-layer predictor (H5)"]
+  C --> R["Confidence report (H14)"]
+  S --> R
+  LLM --> A[Answer]
+  R --> A
+```
+
+- **Training**: probes only. For H14, an adapter learns to report the probe's reading.
+- **Baseline to beat**: confidence from the LLM's own token probabilities.
+
+### I2. Draft module (H3)
+
+```mermaid
+flowchart TB
+  H[Upper-layer states] --> D["Latent draft of next k tokens"]
+  D --> G[Gated adapter]
+  H --> G
+  G --> T[Next token]
+  F[Actual next k tokens] -. training target .-> D
+```
+
+- **Training**: draft head and adapter; LLM frozen at first.
+- **Baseline to beat**: the same adapter size without a draft target.
+
+### I3. Time core (H4)
+
+```mermaid
+flowchart TB
+  CK[Clock ticks] --> CORE["Recurrent time core (LSTM or SSM)"]
+  EV["Events: messages, replies"] --> CORE
+  CORE --> WS["Workspace, or direct connector at first"]
+  WS --> MID[LLM middle layers]
+  CORE -. training only .-> EST[Elapsed-time estimate]
+  MID --> EV
+```
+
+- **Training**: core on elapsed-time estimation, then the connector with the LLM frozen.
+- **Baseline to beat**: a timestamp written into the prompt. If the core does not beat it, leave it out.
+
+### I4. Episodic and social memory (H6, H15)
+
+```mermaid
+flowchart TB
+  MID[LLM middle layers] --> W["Write: content, time, person"]
+  TIME[Time core state] --> W
+  W --> STORE[(Episode store)]
+  STORE --> P["Per-person state (H15)"]
+  Q[Query from current input] --> STORE
+  STORE --> WS[Workspace]
+  P --> WS
+  WS --> MID
+```
+
+- **Training**: write and read heads; the store itself changes without gradient updates.
+- **Baseline to beat**: plain vector retrieval into the prompt.
+- **Risk**: stores personal data; test with synthetic people only.
+
+### I5. Modulator (H12)
+
+```mermaid
+flowchart TB
+  E["Prediction error (from H5 head)"] --> M["Modulator: slow surprise level"]
+  M -.-> G[Adapter gain]
+  M -.-> T[Sampling temperature]
+  M -.-> L["Fast-adapter learning rate (H7)"]
+```
+
+- **Training**: a small controller, rewarded for recovery after task changes.
+- **Baseline to beat**: the surprise level written into the input.
+
+### I6. Workspace (H13)
+
+```mermaid
+flowchart TB
+  A[Time core] --> C{"Competition for 1 to 4 slots"}
+  B[Memory] --> C
+  D[LLM middle layers] --> C
+  C --> S[Workspace slots]
+  S --> A
+  S --> B
+  S --> D
+```
+
+- **When**: only after at least two side modules work on their own.
+- **Baseline to beat**: each module connected directly, with equal parameter count.
+
+### I7. Agent loop (H9, H10, H11)
+
+```mermaid
+flowchart TB
+  P["LLM picks an action"] --> ENV["Sandboxed environment (H9)"]
+  ENV --> OBS[Observation] --> P
+  ENV --> LP["Learning-progress reward (H10)"]
+  ENV --> BUD["Budget to keep in bounds (H11)"]
+  LP --> UPD[Policy update]
+  BUD --> UPD
+  UPD --> P
+```
+
+- **Baseline to beat**: the same LLM trained on text descriptions of the same transitions, with payoff reward only.
+- **Safety**: closed sandbox, no network access, hard step limit, external stop that the budget reward cannot influence. Integrate this last.
+
+### I8. Training methods (H2, H7, H8, H16)
+
+```mermaid
+flowchart TB
+  DATA["Ordered data (H16)"] --> ON["Online training with correctness head (H2)"]
+  ON --> FAST["Fast adapters (H7)"]
+  FAST --> OFF["Offline replay phase (H8)"]
+  OFF --> SLOW[Slow weights]
+  SLOW --> ON
+```
+
+- **Scope**: no new runtime parts. H16 applies mainly to pretraining, so on an already pretrained LLM only the order of fine-tuning data can be tested.
+- **Baseline to beat**: ordinary fine-tuning with equal compute.
+
+### Order of integration
+
+I1 → I3 → I4 → I5 → I6 → I2 → I8 → I7. Probes come first because they leave the LLM unchanged; the agent loop comes last because of its safety demands.
+
 ## Reference list
 
 - Rao, R.P.N. & Ballard, D.H. (1999). *Predictive coding in the visual cortex.* Nature Neuroscience.
