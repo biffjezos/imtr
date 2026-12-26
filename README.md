@@ -19,10 +19,10 @@ The central hypothesis is that self-knowledge is not introspective access but a 
 | H1 | Correctness is detectable from internal activations *before* the answer is emitted | Fleming & Lau 2014, *How to measure metacognition*; Huang et al. 2023, *LLMs Cannot Self-Correct Reasoning Yet* | Train small transformer on modular arithmetic; freeze checkpoints; train logistic probe on hidden states to predict answer-correctness from pre-answer activations | Probe AUC > 0.65 at late layers while model's own token probabilities stay miscalibrated: evidence that it "knows more than it shows" (see note) |
 | H2 | Verification can be baked into weights, not bolted on as an external judge | Process reward model literature; RL-from-outcome paradigm (o1/R1-style training) | Same task, but retrain the model with an auxiliary head predicting final correctness; compare solve-rate and confidence calibration vs. baseline | Gain in solve rate *without* any external checker at inference time |
 | H3 | Networks draft intent in latent space before committing to tokens | Wolpert & Flanagan 2001 (forward models); predictive processing (Rao & Ballard 1999; Friston 2010) | Variant A: standard autoregressive tiny LM. Variant B: JEPA-style — first predicts a latent representation of the next *k* tokens, then decodes. Test both on ambiguous continuations with known trap tokens | Variant B escapes first-token traps significantly more often; per-token entropy before commitment lower |
-| H4 | A "sense of duration" emerges from population trajectories, not counters | Eichenbaum 2014 (hippocampal time cells); Sohn et al. 2019 (interval timing in monkey frontal cortex); Buhusi & Meck 2005, striatal beat-frequency model | Train LSTM/SSM to respond after N ticks; inject slow-varying noise (analog of dopaminergic oscillation). Record hidden states and analyze each unit's peak latency (PCA for plots only) | Time-cell-like sequential peaks that keep their order under input noise; transformer + positional encoding fails to generalize to unseen N (see criteria) |
+| H4 | A "sense of duration" emerges from population trajectories, not counters | Eichenbaum 2014 (hippocampal time cells); Sohn et al. 2019 (interval timing in monkey frontal cortex); Buhusi & Meck 2005, striatal beat-frequency model | Train LSTM/SSM to respond after N ticks; inject slow-varying noise (analog of dopaminergic oscillation). Record hidden states and analyze each unit's peak latency (PCA: plots only) | Time-cell-like sequential peaks that keep their order under input noise; transformer + positional encoding fails to generalize to unseen N (see criteria) |
 | H5 | Surprise (prediction error) is a native uncertainty signal | Clark 2013, *Whatever next? Predictive brains*; global workspace ignition (Dehaene et al. 2011) | Retrofit any small pretrained model with an auxiliary head predicting the *next layer's* activations; correlate residual magnitude with downstream errors | Spearman correlation between prediction error and failure events; error as anomaly detector with zero external tools |
 
-**Note on H1 (why these sources).** Fleming & Lau assess whether human confidence separates correct from incorrect trials, using meta-d′ and the type-2 ROC area. Probe AUC is the analogous area (not meta-d′) for activations: does internal state contain correctness information? To show that the output does not reveal this information, the probe's AUC must also exceed the AUC of the model's own token probabilities on the same held-out items, since miscalibration alone does not show that. Huang et al. only motivate the LLM question.
+**Note on H1 (why these sources).** Fleming & Lau assess whether human confidence separates correct from incorrect trials, using meta-d′ and the type-2 ROC area. Probe AUC is the analogous area (not meta-d′) for activations: does internal state contain correctness information? To show that the output does not reveal this information, the probe's AUC must also exceed the AUC of the model's own token probabilities on the same held-out items, as miscalibration alone does not. Huang et al. only motivate the question.
 
 **Criteria for H4** (R, P, D and F are placeholders, fixed from pilot runs):
 
@@ -75,7 +75,7 @@ The central hypothesis is that self-knowledge is not introspective access but a 
 
 ### Compute & scale
 
-- H1 and H4 run comfortably on a single consumer GPU or even CPU for models under ~10M parameters; H3 doubles training cost but stays trivial at that scale.
+- H1 and H4 run comfortably on a single consumer GPU or even CPU for models under ~10M parameters; H3 doubles training cost, still trivial.
 - H6–H16 are designed as toy problems (an estimate, not a benchmark).
 
 ### Execution order
@@ -83,7 +83,7 @@ The central hypothesis is that self-knowledge is not introspective access but a 
 - **H1–H5**: H1 → H4 → H3 gives the best signal-per-hour; H2 and H5 reuse artifacts from H1/H4.
 - **H6–H16**: H14 (reuses H1) → H7 + H8 (shared task sequence) → H6 + H15 (shared memory store) → H12 → H13, H16 → H9, H10, H11 (need an environment).
 - **Overlaps**: H14 extends H1/H5; H8 and H6 share the replay machinery of H7; H15 is H6 indexed by person.
-- **Shared evaluation set**: build one small dataset family (modular arithmetic, synthetic grammar, timed-response tasks) so results across hypotheses are comparable.
+- **Shared evaluation set**: build one small dataset family (modular arithmetic, synthetic grammar, timed-response tasks) for comparable results.
 
 ### Statistical policy
 
@@ -91,7 +91,7 @@ Expected effect sizes are unknown. Five seeds per arm is likely underpowered for
 
 ### Scope & limits
 
-- **The falsifiable core**: if probes can't extract correctness information (H1 fails) and H4 is refuted as defined above, the "readout" theory of machine metacognition loses ground, which is itself a publishable negative result. Both verdicts need the 20-seed standard.
+- **The falsifiable core**: if probes can't extract correctness information (H1 fails) and H4 is refuted as defined above, the "readout" theory of machine metacognition loses ground, itself a publishable negative result. Both verdicts need the 20-seed standard.
 - **What would not transfer**: a positive toy result shows a mechanism can work, not that large language models lack it or would gain from it.
 - **Safety**: H10 and H11 give agents goals of their own, including keeping a budget alive. Keep them in closed toy environments.
 
