@@ -4,9 +4,11 @@ Intrinsic metacognition and temporal representation.
 
 ## Abstract
 
-Modern autoregressive language models lack, or show only in limited form, a range of capacities that biological brains appear to possess. These include a metacognitive readout of their own reliability, a pre-commitment draft of intended output, an intrinsic sense of elapsed time, episodic memory, continual learning, grounding through action, self-directed curiosity, stakes, neuromodulation, a shared workspace, persistent social memory, staged development and offline consolidation. Drawing on neuroscience, cognitive science and machine learning, we propose 16 small-scale experiments that test whether each capacity, understood as a *functional* behaviour, can emerge in or be added to artificial networks.
+Modern autoregressive language models lack, or show only in limited form, several capacities that biological brains appear to possess. We propose 16 small-scale experiments testing whether these, understood as *functional* behaviour, can emerge in or be added to artificial networks.
 
-The first hypothesis family (H1–H5, with H14) holds that self-knowledge is not introspective access but a *secondary readout of primary computation*, and is therefore reproducible by attaching probe networks and auxiliary losses to an existing model rather than by building an external critic. The remaining hypotheses do not assume this: several need a new memory store, training regime or action loop. None of the tests can show that a model experiences anything.
+The tractable core is three readout capacities: a metacognitive readout of reliability (H1), a pre-commitment draft of intended output (H3) and an intrinsic sense of elapsed time (H4). Two further hypotheses extend this core to built-in verification (H2) and surprise as an uncertainty signal (H5). The rest cover memory and learning (H6–H8: episodic recall, continual learning, offline consolidation); grounding and motivation (H9–H12: action, curiosity, stakes, neuromodulation); workspace, self-report and social memory (H13–H15); and developmental order (H16).
+
+The central hypothesis is that self-knowledge is not introspective access but a *secondary readout of primary computation*, reproducible with probes and auxiliary losses rather than an external critic. It applies to H1–H5 and H14. Other hypotheses may need new memory stores, training regimes or action loops. None of these tests can show that a model experiences anything.
 
 ## Hypotheses, sources, and test designs
 
@@ -14,11 +16,26 @@ The first hypothesis family (H1–H5, with H14) holds that self-knowledge is not
 
 | # | Hypothesis | Key source (theory/evidence) | Simple test | Metric / success signal |
 |---|---|---|---|---|
-| H1 | Correctness is detectable from internal activations *before* the answer is emitted | Fleming & Lau 2014, *How to measure metacognition*; Huang et al. 2023, *LLMs Cannot Self-Correct Reasoning Yet* | Train small transformer on modular arithmetic; freeze checkpoints; train logistic probe on hidden states to predict answer-correctness from pre-answer activations | Probe AUC > 0.65 at late layers while model's own token probabilities stay miscalibrated — proves "knows more than it shows" |
+| H1 | Correctness is detectable from internal activations *before* the answer is emitted | Fleming & Lau 2014, *How to measure metacognition*; Huang et al. 2023, *LLMs Cannot Self-Correct Reasoning Yet* | Train small transformer on modular arithmetic; freeze checkpoints; train logistic probe on hidden states to predict answer-correctness from pre-answer activations | Probe AUC > 0.65 at late layers while model's own token probabilities stay miscalibrated: evidence that it "knows more than it shows" (see note) |
 | H2 | Verification can be baked into weights, not bolted on as an external judge | Process reward model literature; RL-from-outcome paradigm (o1/R1-style training) | Same task, but retrain the model with an auxiliary head predicting final correctness; compare solve-rate and confidence calibration vs. baseline | Gain in solve rate *without* any external checker at inference time |
 | H3 | Networks draft intent in latent space before committing to tokens | Wolpert & Flanagan 2001 (forward models); predictive processing (Rao & Ballard 1999; Friston 2010) | Variant A: standard autoregressive tiny LM. Variant B: JEPA-style — first predicts a latent representation of the next *k* tokens, then decodes. Test both on ambiguous continuations with known trap tokens | Variant B escapes first-token traps significantly more often; per-token entropy before commitment lower |
-| H4 | A "sense of duration" emerges from population trajectories, not counters | Eichenbaum 2014 (hippocampal time cells); Sohn et al. 2019 (interval timing in monkey frontal cortex); Buhusi & Meck 2005, striatal beat-frequency model | Train LSTM/SSM to respond after N ticks; inject slow-varying noise (analog of dopaminergic oscillation). Record hidden states, run PCA | PCA reveals trajectories tiling the interval (time-cell analog) even under input noise; transformer + positional encoding fails to generalize to unseen N |
+| H4 | A "sense of duration" emerges from population trajectories, not counters | Eichenbaum 2014 (hippocampal time cells); Sohn et al. 2019 (interval timing in monkey frontal cortex); Buhusi & Meck 2005, striatal beat-frequency model | Train LSTM/SSM to respond after N ticks; inject slow-varying noise (analog of dopaminergic oscillation). Record hidden states and analyze each unit's peak latency (PCA for plots only) | Time-cell-like sequential peaks that keep their order under input noise; transformer + positional encoding fails to generalize to unseen N (see criteria) |
 | H5 | Surprise (prediction error) is a native uncertainty signal | Clark 2013, *Whatever next? Predictive brains*; global workspace ignition (Dehaene et al. 2011) | Retrofit any small pretrained model with an auxiliary head predicting the *next layer's* activations; correlate residual magnitude with downstream errors | Spearman correlation between prediction error and failure events; error as anomaly detector with zero external tools |
+
+**Note on H1 (why these sources).** Fleming & Lau assess whether human confidence separates correct from incorrect trials, using meta-d′ and the type-2 ROC area. Probe AUC is the analogous area (not meta-d′) for activations: does internal state contain correctness information? To show that the output does not reveal this information, the probe's AUC must also exceed the AUC of the model's own token probabilities on the same held-out items, since miscalibration alone does not show that. Huang et al. only motivate the LLM question.
+
+**Criteria for H4** (R, P, D and F are placeholders, fixed from pilot runs):
+
+- *Precondition:* the LSTM/SSM solves the task for trained N.
+- *Time-cell analog:* units whose activity peaks at specific latencies, with peaks ordered in sequence across the interval (the usual criterion in time-cell work; Eichenbaum 2014). Order is estimated on one set of trials and tested on held-out noisy trials: rank correlation ≥ R, in ≥ P% of units, and ≥ D above an untrained network of the same size.
+- *Transformer failure:* error on unseen N is at least F times its error on trained N.
+
+| Sequential peaks in LSTM/SSM | Transformer generalizes to unseen N | Verdict on H4 |
+|---|---|---|
+| Yes | No | Supported |
+| No | No | Unresolved, not refuted |
+| Yes | Yes | Partly supported: peaks emerge, predicted contrast absent |
+| No | Yes | Refuted at this scale |
 
 ### B. Memory and learning
 
@@ -35,28 +52,48 @@ The first hypothesis family (H1–H5, with H14) holds that self-knowledge is not
 | H9 | Acting on objects gives physical concepts that generalize better than descriptions of the same events | Harnad 1990 (symbol grounding); Bisk et al. 2020, *Experience Grounds Language* | Gridworld where hidden weight and friction change what actions do. Train an acting agent and a text-only model on **the same transitions** rendered as sentences, matched in size | Higher zero-shot accuracy for the agent on new object combinations. No gap would count against the hypothesis at this scale |
 | H10 | Rewarding learning progress produces useful self-directed exploration | Oudeyer et al. 2007; Pathak et al. 2017 | Reward-free environment with learnable regions and a pure-noise region. Compare random, prediction-error and learning-progress agents | Learning-progress agent leaves the noise region and learns a later task with fewer samples |
 | H11 | Stakes (a variable the agent must keep in bounds to continue) change how risk is weighed | Keramati & Gutkin 2014 (homeostatic RL); risk-sensitive foraging (Caraco et al. 1980) | Choose between safe and risky options of equal mean while holding an energy budget. Control agent sees the budget as input but is rewarded for payoff only | Homeostatic agent turns cautious when the budget suffices and risk-seeking when only a gamble can save it; control does not |
-| H12 | "Emotion" in the functional sense is a global signal that changes *how* the network computes, not what it is told | Doya 2002; Aston-Jones & Cohen 2005 (adaptive gain) | Bandit task with sudden rule reversals. Compare no modulator, surprise level fed as an input, and surprise level controlling gain, temperature and learning rate | Lower regret after reversals for the gain-controlling version than for both others |
+| H12 | "Emotion" in the functional sense is a global signal that changes *how* the network computes, not what it is told | Doya 2002; Aston-Jones & Cohen 2005 (adaptive gain) | Bandit task with sudden rule reversals. Compare no modulator, surprise level fed as an input, and surprise level controlling gain, temperature and learning rate | Post-reversal regret lower than both baselines by at least the margin below |
+
+**Criterion for H12:** mean regret over the 2000 steps after each reversal is at least Z% lower than **both** baselines, with non-overlapping 95% bootstrap CIs over ≥ 5 seeds (screening; see Statistical policy). Z is a placeholder.
 
 ### D. Workspace, self-report, social and developmental capacities
 
 | # | Hypothesis | Key source (theory/evidence) | Simple test | Metric / success signal |
 |---|---|---|---|---|
-| H13 | A small competitive broadcast channel supports holding and sharing information across subtasks | Baars 1988; Dehaene et al. 2011; Goyal et al. 2022 (shared global workspace) | Modular network with a 1–4 slot workspace vs. same-size network without bottleneck. Hold an item through a distractor task, then use it | Better transfer to new task combinations; workspace entry switches sharply (ignition-like) as signal strength rises. Says nothing about consciousness |
+| H13 | A small competitive broadcast channel supports holding and sharing information across subtasks | Baars 1988; Dehaene et al. 2011; Goyal et al. 2022 (shared global workspace) | Modular network with a 1–4 slot workspace vs. same-size network without bottleneck. Hold an item through a distractor task, then use it | Transfer gap and switching sharpness both meet the criteria below. Says nothing about consciousness |
 | H14 | An uncertainty report is "genuine" only if it depends causally on the model's own internal state | Kadavath et al. 2022; Song, Hu & Mahowald 2025, *Language Models Fail to Introspect* | Reuse H1. (a) Train the model to say sure/unsure, then push activations along the probe direction. (b) Compare with a second model trained only on the first model's inputs and answers | Report shifts under intervention, **and** the model predicts its own errors better than the outside model |
 | H15 | Relationships need a persistent state per individual, updated after each encounter | Rabinowitz et al. 2018, *Machine Theory of Mind* | Repeated trust game with synthetic partners of differing reliability, long gaps and one sudden betrayal. Compare context-only, retrieval, and per-partner state vector | Per-partner trust stays calibrated after gaps and updates faster after betrayal |
 | H16 | The order of experience shapes later generalization | Elman 1993 ("starting small"), disputed by Rohde & Plaut 1999; Bengio et al. 2009; Achille et al. 2019 (critical periods) | Synthetic grammar, equal total tokens: shuffled vs. simple-to-complex. Add an early window of corrupted input, then continue training on clean data | Staged training generalizes better to deeper nesting; early corruption leaves lasting damage that later corruption does not |
 
+**Criteria for H13** (X, K and B are placeholders, fixed before the screening run):
+
+- *Transfer:* accuracy on held-out task combinations is at least X percentage points above the no-bottleneck network, with a 95% bootstrap CI on the gap that excludes zero.
+- *Sharp switching:* signal strength is scaled to 0–1 and split into B bins; a logistic fit of workspace entry probability against strength has slope ≥ K. Also report the largest jump between adjacent bins. A hard winner-take-all gate switches sharply by construction, so measure this with a soft gate and require a steeper slope than in the untrained model.
+- *Verdict:* both = supported; one = partly; neither = not supported.
+
 ## Practical notes for a solo/small-scale setup
 
-- **Compute**: H1 and H4 run comfortably on a single consumer GPU or even CPU for models under ~10M parameters; H3 doubles training cost but stays trivial at that scale.
-- **Order of attack**: H1 → H4 → H3 gives the best signal-per-hour; H2 and H5 reuse artifacts from H1/H4.
-- **Order for H6–H16**: H14 (reuses H1) → H7 + H8 (shared task sequence) → H6 + H15 (shared memory store) → H12 → H13, H16 → H9, H10, H11 (need an environment).
-- **Compute for H6–H16**: all are designed as toy problems; this is an estimate, not a benchmark. Run at least 5 seeds per arm, since several effects (H16, H8) are disputed or may be small.
+### Compute & scale
+
+- H1 and H4 run comfortably on a single consumer GPU or even CPU for models under ~10M parameters; H3 doubles training cost but stays trivial at that scale.
+- H6–H16 are designed as toy problems (an estimate, not a benchmark).
+
+### Execution order
+
+- **H1–H5**: H1 → H4 → H3 gives the best signal-per-hour; H2 and H5 reuse artifacts from H1/H4.
+- **H6–H16**: H14 (reuses H1) → H7 + H8 (shared task sequence) → H6 + H15 (shared memory store) → H12 → H13, H16 → H9, H10, H11 (need an environment).
 - **Overlaps**: H14 extends H1/H5; H8 and H6 share the replay machinery of H7; H15 is H6 indexed by person.
-- **Safety**: H10 and H11 give agents goals of their own, including keeping a budget alive. Keep them in closed toy environments.
 - **Shared evaluation set**: build one small dataset family (modular arithmetic, synthetic grammar, timed-response tasks) so results across hypotheses are comparable.
-- **The falsifiable core**: if probes can't extract correctness information (H1 fails) and no architecture develops trajectory-based timing (H4 fails), the "readout" theory of machine metacognition loses ground — which is itself a publishable negative result.
+
+### Statistical policy
+
+Expected effect sizes are unknown. Five seeds per arm is likely underpowered for small effects, especially in H16, H8 and H12, so a 5-seed run is **screening, not confirmation**. Any hypothesis that passes screening is re-run with at least 20 fresh seeds before it is believed. A screening miss means "not detected", not "refuted". All thresholds are fixed from pilot runs before screening and not changed; pilot seeds are not reused.
+
+### Scope & limits
+
+- **The falsifiable core**: if probes can't extract correctness information (H1 fails) and H4 is refuted as defined above, the "readout" theory of machine metacognition loses ground, which is itself a publishable negative result. Both verdicts need the 20-seed standard.
 - **What would not transfer**: a positive toy result shows a mechanism can work, not that large language models lack it or would gain from it.
+- **Safety**: H10 and H11 give agents goals of their own, including keeping a budget alive. Keep them in closed toy environments.
 
 ## Reference list
 
