@@ -10,6 +10,29 @@ The tractable core is three readout capacities: a metacognitive readout of relia
 
 The central hypothesis is that self-knowledge is not introspective access but a *secondary readout of primary computation*, reproducible with probes and auxiliary losses rather than an external critic. It applies to H1–H5 and H14. Other hypotheses may need new memory stores, training regimes or action loops. None of these tests can show that a model experiences anything.
 
+## Hypothesis pages
+
+Each page has a detailed abstract, the hypothesis, architecture, test, success and failure definitions, and a reflection on benefits and drawbacks.
+
+| # | Page |
+|---|---|
+| H1 | [Correctness readout](hypotheses/H01-correctness-readout.md) |
+| H2 | [Built-in verification](hypotheses/H02-built-in-verification.md) |
+| H3 | [Latent drafting](hypotheses/H03-latent-drafting.md) |
+| H4 | [Sense of duration](hypotheses/H04-sense-of-duration.md) |
+| H5 | [Surprise as uncertainty](hypotheses/H05-surprise-signal.md) |
+| H6 | [Episodic memory](hypotheses/H06-episodic-memory.md) |
+| H7 | [Continual learning](hypotheses/H07-continual-learning.md) |
+| H8 | [Offline consolidation](hypotheses/H08-offline-consolidation.md) |
+| H9 | [Grounding by action](hypotheses/H09-grounding-by-action.md) |
+| H10 | [Curiosity](hypotheses/H10-curiosity.md) |
+| H11 | [Stakes](hypotheses/H11-stakes.md) |
+| H12 | [Neuromodulation](hypotheses/H12-neuromodulation.md) |
+| H13 | [Global workspace](hypotheses/H13-global-workspace.md) |
+| H14 | [Genuine uncertainty](hypotheses/H14-genuine-uncertainty.md) |
+| H15 | [Social memory](hypotheses/H15-social-memory.md) |
+| H16 | [Developmental order](hypotheses/H16-developmental-order.md) |
+
 ## Hypotheses, sources, and test designs
 
 ### A. Readout capacities (H1–H5)
